@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Factory Calculator - Production & Inventory</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 3px solid #dee2e6;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 15px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .tab:hover {
+            background: #e9ecef;
+        }
+        
+        .tab.active {
+            background: white;
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+            margin-bottom: -3px;
+        }
+        
+        .content {
+            padding: 30px;
+            display: none;
+        }
+        
+        .content.active {
+            display: block;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.8em;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        th {
+            background: #667eea;
+            color: white;
+            font-weight: 600;
+        }
+        
+        tr:hover {
+            background: #f8f9fa;
+        }
+        
+        input[type="number"], select {
+            width: 100%;
+            padding: 8px;
+            border: 2px solid #dee2e6;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border 0.3s;
+        }
+        
+        input[type="number"]:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        .alert-warning {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            color: #856404;
+        }
+        
+        .alert-success {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+            color: #155724;
+        }
+        
+        .inventory-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: white;
+            margin: 5px 0;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .inventory-item.shortage {
+            border-left-color: #dc3545;
+            background: #f8d7da;
+        }
+        
+        .inventory-item.sufficient {
+            border-left-color: #28a745;
+            background: #d4edda;
+        }
+        
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            color: #6c757d;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏭 Factory Calculator</h1>
+            <p>Production Management & Inventory System</p>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('calculator')">🧮 Калькулятор</button>
+            <button class="tab" onclick="switchTab('inventory')">📦 Склад</button>
+            <button class="tab" onclick="switchTab('prices')">💰 Цены</button>
+            <button class="tab" onclick="switchTab('production')">🏗️ Производство</button>
+        </div>
+        
+        <!-- КАЛЬКУЛЯТОР -->
+        <div id="calculator" class="content active">
+            <div class="section">
+                <h2>Расчет производства</h2>
+                <div class="grid-2">
+                    <div>
+                        <label>Продукт:</label>
+                        <select id="productSelect" onchange="calculateProduction()">
+                            <option value="">Выберите продукт</option>
+                            <option value="processedSteel">Обработанная Сталь</option>
+                            <option value="steel">Сталь</option>
+                            <option value="glass">Стекло</option>
+                            <option value="fasteners">Крепежи</option>
+                            <option value="box">Ящик</option>
+                            <option value="blade">Лезвие</option>
+                            <option value="latheSet">Набор токарных изделий</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Количество:</label>
+                        <input type="number" id="productAmount" value="1" min="1" onchange="calculateProduction()">
+                    </div>
+                </div>
+                
+                <div id="calculationResults" style="margin-top: 20px;"></div>
+            </div>
+        </div>
+        
+        <!-- СКЛАД -->
+        <div id="inventory" class="content">
+            <div class="section">
+                <h2>📦 Управление складом</h2>
+                <div class="grid-2">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalItems">0</div>
+                        <div class="stat-label">Всего позиций</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="shortageItems">0</div>
+                        <div class="stat-label">Недостает</div>
+                    </div>
+                </div>
+                
+                <h3 style="margin: 20px 0 10px;">Ресурсы:</h3>
+                <div id="resourcesInventory"></div>
+                
+                <h3 style="margin: 20px 0 10px;">Продукты:</h3>
+                <div id="productsInventory"></div>
+            </div>
+        </div>
+        
+        <!-- ЦЕНЫ -->
+        <div id="prices" class="content">
+            <div class="section">
+                <h2>💰 Цены на закупку</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Ресурс</th>
+                            <th>Откуда</th>
+                            <th>Цена</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pricesTable"></tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- ПРОИЗВОДСТВО -->
+        <div id="production" class="content">
+            <div class="section">
+                <h2>🏗️ Рецепты производства</h2>
+                <div id="productionRecipes"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ДАННЫЕ
+        const prices = {
+            'sulfurOre': { name: 'Серная руда', source: 'Карьер', price: 4 },
+            'sand': { name: 'Песок', source: 'Карьер', price: 4 },
+            'rawMetal': { name: 'Необр Метал', source: 'Карьер', price: 1 },
+            'minCrystal': { name: 'Мин.Кристалл', source: 'Карьер', price: 2 },
+            'scrap': { name: 'Металлолом', source: 'Склад самолётов', price: 2 },
+            'sulfur': { name: 'Сера', source: 'Humane Labs', price: 4 },
+            'rubber': { name: 'Резина', source: 'Humane Labs', price: 4 },
+            'fuel': { name: 'Топливо', source: 'Humane Labs', price: 1 },
+            'chemicals': { name: 'Химикаты', source: 'Humane Labs', price: 2 },
+            'coal': { name: 'Уголь кам', source: 'Лесопилка', price: 2 }
+        };
+
+        const recipes = {
+            processedSteel: {
+                name: 'Обработанная Сталь',
+                time: 18.3,
+                output: 10,
+                inputs: {
+                    chemicals: 3,
+                    rawMetal: 10,
+                    coal: 5,
+                    fuel: 2,
+                    sulfur: 3
+                }
+            },
+            steel: {
+                name: 'Сталь',
+                time: 22.3,
+                output: 15,
+                inputs: {
+                    coal: 5,
+                    scrap: 5,
+                    rawMetal: 5,
+                    chemicals: 5
+                }
+            },
+            glass: {
+                name: 'Стекло',
+                time: 0.2,
+                output: 6,
+                inputs: {
+                    sand: 5,
+                    coal: 3,
+                    chemicals: 1
+                }
+            },
+            fasteners: {
+                name: 'Крепежи',
+                time: 0.2,
+                output: 10,
+                inputs: {
+                    scrap: 10
+                }
+            },
+            box: {
+                name: 'Ящик',
+                time: 0.2,
+                output: 8,
+                inputs: {
+                    processedSteel: 3,
+                    fasteners: 5
+                }
+            },
+            blade: {
+                name: 'Лезвие',
+                time: 1.7,
+                output: 10,
+                inputs: {
+                    processedSteel: 2,
+                    rubber: 1
+                }
+            },
+            latheSet: {
+                name: 'Набор токарных изделий',
+                time: 166.7,
+                output: 1000,
+                inputs: {
+                    steel: 20,
+                    processedSteel: 10,
+                    blade: 1
+                }
+            }
+        };
+
+        // Инициализация склада
+        let inventory = {};
+        
+        // Загрузка из localStorage
+        function loadInventory() {
+            const saved = localStorage.getItem('factoryInventory');
+            if (saved) {
+                inventory = JSON.parse(saved);
+            } else {
+                // Инициализация нулями
+                for (let key in prices) {
+                    inventory[key] = 0;
+                }
+                for (let key in recipes) {
+                    inventory[key] = 0;
+                }
+            }
+        }
+
+        function saveInventory() {
+            localStorage.setItem('factoryInventory', JSON.stringify(inventory));
+        }
+
+        // Переключение вкладок
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+            
+            if (tabName === 'inventory') renderInventory();
+            if (tabName === 'prices') renderPrices();
+            if (tabName === 'production') renderProduction();
+        }
+
+        // Расчет производства
+        function calculateProduction() {
+            const productKey = document.getElementById('productSelect').value;
+            const amount = parseInt(document.getElementById('productAmount').value) || 1;
+            const resultsDiv = document.getElementById('calculationResults');
+            
+            if (!productKey) {
+                resultsDiv.innerHTML = '';
+                return;
+            }
+            
+            const recipe = recipes[productKey];
+            const cycles = Math.ceil(amount / recipe.output);
+            const actualOutput = cycles * recipe.output;
+            
+            let html = `
+                <div class="alert alert-success">
+                    <strong>Производство:</strong> ${recipe.name}<br>
+                    <strong>Циклов:</strong> ${cycles} | 
+                    <strong>Время:</strong> ${(cycles * recipe.time).toFixed(1)} мин | 
+                    <strong>Получим:</strong> ${actualOutput} шт
+                </div>
+                <h3>Требуемые ресурсы:</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Ресурс</th>
+                            <th>На цикл</th>
+                            <th>Всего нужно</th>
+                            <th>На складе</th>
+                            <th>Недостает</th>
+                            <th>Стоимость</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            let totalCost = 0;
+            let allSufficient = true;
+            
+            for (let [resource, amountPerCycle] of Object.entries(recipe.inputs)) {
+                const totalNeeded = amountPerCycle * cycles;
+                const inStock = inventory[resource] || 0;
+                const shortage = Math.max(0, totalNeeded - inStock);
+                const cost = shortage * (prices[resource]?.price || 0);
+                totalCost += cost;
+                
+                if (shortage > 0) allSufficient = false;
+                
+                const resourceName = prices[resource]?.name || recipes[resource]?.name || resource;
+                
+                html += `
+                    <tr style="${shortage > 0 ? 'background: #f8d7da;' : 'background: #d4edda;'}">
+                        <td>${resourceName}</td>
+                        <td>${amountPerCycle}</td>
+                        <td>${totalNeeded}</td>
+                        <td>${inStock}</td>
+                        <td><strong>${shortage}</strong></td>
+                        <td>$${cost}</td>
+                    </tr>
+                `;
+            }
+            
+            html += `
+                    </tbody>
+                </table>
+                <div class="alert ${allSufficient ? 'alert-success' : 'alert-warning'}" style="margin-top: 15px;">
+                    <strong>Общая стоимость закупки: $${totalCost}</strong><br>
+                    ${allSufficient ? '✓ Все ресурсы есть на складе!' : '⚠ Необходимо закупить ресурсы'}
+                </div>
+                <button class="btn" onclick="deductResources('${productKey}', ${cycles})" 
+                        ${!allSufficient ? 'disabled style="opacity:0.5;"' : ''}>
+                    Произвести (${actualOutput} шт)
+                </button>
+            `;
+            
+            resultsDiv.innerHTML = html;
+        }
+
+        // Списание ресурсов и добавление продукта
+        function deductResources(productKey, cycles) {
+            const recipe = recipes[productKey];
+            
+            // Списание ресурсов
+            for (let [resource, amountPerCycle] of Object.entries(recipe.inputs)) {
+                inventory[resource] = (inventory[resource] || 0) - (amountPerCycle * cycles);
+            }
+            
+            // Добавление продукта
+            const output = cycles * recipe.output;
+            inventory[productKey] = (inventory[productKey] || 0) + output;
+            
+            saveInventory();
+            alert(`Произведено: ${output} шт ${recipe.name}`);
+            calculateProduction();
+        }
+
+        // Отображение склада
+        function renderInventory() {
+            loadInventory();
+            
+            const resourcesDiv = document.getElementById('resourcesInventory');
+            const productsDiv = document.getElementById('productsInventory');
+            
+            let resourcesHtml = '';
+            let productsHtml = '';
+            let totalItems = 0;
+            let shortageCount = 0;
+            
+            // Ресурсы
+            for (let [key, data] of Object.entries(prices)) {
+                const qty = inventory[key] || 0;
+                totalItems++;
+                
+                resourcesHtml += `
+                    <div class="inventory-item ${qty < 10 ? 'shortage' : 'sufficient'}">
+                        <div>
+                            <strong>${data.name}</strong><br>
+                            <small>${data.source}</small>
+                        </div>
+                        <div>
+                            <input type="number" value="${qty}" min="0" 
+                                   onchange="updateInventory('${key}', this.value)"
+                                   style="width: 100px; text-align: center;">
+                            <small style="display: block; color: #6c757d;">$${data.price}/шт</small>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Продукты
+            for (let [key, data] of Object.entries(recipes)) {
+                const qty = inventory[key] || 0;
+                totalItems++;
+                if (qty < 5) shortageCount++;
+                
+                productsHtml += `
+                    <div class="inventory-item ${qty < 5 ? 'shortage' : 'sufficient'}">
+                        <div>
+                            <strong>${data.name}</strong><br>
+                            <small>Время: ${data.time} мин | Выход: ${data.output} шт</small>
+                        </div>
+                        <div>
+                            <input type="number" value="${qty}" min="0" 
+                                   onchange="updateInventory('${key}', this.value)"
+                                   style="width: 100px; text-align: center;">
+                        </div>
+                    </div>
+                `;
+            }
+            
+            resourcesDiv.innerHTML = resourcesHtml;
+            productsDiv.innerHTML = productsHtml;
+            
+            document.getElementById('totalItems').textContent = totalItems;
+            document.getElementById('shortageItems').textContent = shortageCount;
+        }
+
+        function updateInventory(key, value) {
+            inventory[key] = parseInt(value) || 0;
+            saveInventory();
+        }
+
+        // Отображение цен
+        function renderPrices() {
+            const tbody = document.getElementById('pricesTable');
+            let html = '';
+            
+            for (let [key, data] of Object.entries(prices)) {
+                html += `
+                    <tr>
+                        <td>${data.name}</td>
+                        <td>${data.source}</td>
+                        <td>$${data.price}</td>
+                    </tr>
+                `;
+            }
+            
+            tbody.innerHTML = html;
+        }
+
+        // Отображение рецептов
+        function renderProduction() {
+            const container = document.getElementById('productionRecipes');
+            let html = '';
+            
+            for (let [key, recipe] of Object.entries(recipes)) {
+                html += `
+                    <div class="section" style="margin-top: 20px;">
+                        <h3>${recipe.name}</h3>
+                        <p><strong>Время:</strong> ${recipe.time} мин | <strong>Выход:</strong> ${recipe.output} шт</p>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Ресурс</th>
+                                    <th>Количество</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                for (let [resource, amount] of Object.entries(recipe.inputs)) {
+                    const resourceName = prices[resource]?.name || recipes[resource]?.name || resource;
+                    html += `
+                        <tr>
+                            <td>${resourceName}</td>
+                            <td>${amount}</td>
+                        </tr>
+                    `;
+                }
+                
+                html += `
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+            
+            container.innerHTML = html;
+        }
+
+        // Инициализация
+        window.onload = function() {
+            loadInventory();
+        };
+    </script>
+</body>
+</html>
